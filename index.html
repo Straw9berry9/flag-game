@@ -2,10 +2,12 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
+<meta name="color-scheme" content="light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>国旗通 · 学会世界国旗</title>
 <style>
 *{box-sizing:border-box}
+:root{color-scheme:light}   /* 固定浅色主题：深色模式下输入框文字不会变白 */
 body{margin:0;font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;background:#fff;color:#3c3c3c;-webkit-tap-highlight-color:transparent}
 #app{max-width:520px;margin:0 auto;padding:12px 16px 40px;min-height:100vh;position:relative}
 button{font-family:inherit;cursor:pointer}
@@ -114,7 +116,9 @@ button{font-family:inherit;cursor:pointer}
 .actions.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .authf{display:flex;flex-direction:column;gap:14px;margin-top:14px}
 .authf label{display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:14px;color:#555}
-.authf input{font:inherit;font-size:17px;padding:12px 14px;border:2px solid #e5e5e5;border-radius:14px;background:#f7f7f7;outline:none}
+.authf input{font:inherit;font-size:17px;padding:12px 14px;border:2px solid #e5e5e5;border-radius:14px;background:#f7f7f7;outline:none;color:#3c3c3c;-webkit-text-fill-color:#3c3c3c;caret-color:#1cb0f6}
+.authf input::placeholder{color:#aaa;-webkit-text-fill-color:#aaa}
+.authf input:-webkit-autofill{-webkit-box-shadow:0 0 0 100px #fff inset;-webkit-text-fill-color:#3c3c3c}
 .authf input:focus{border-color:#1cb0f6;background:#fff}
 .err{color:#ea2b2b;font-weight:700;font-size:14px;min-height:18px}
 .switch{text-align:center;font-weight:700;margin-top:16px}.switch a{color:#1cb0f6}
@@ -796,10 +800,10 @@ const UI = {
     // online
     offlineBuild:"这个版本没有连上排名服务器，只能在本机玩。", signupT:"注册国旗通", loginT:"登录国旗通",
     authIntro:"登录后，学习进度会保存到账号里，换手机也能接着玩，还能上世界排名 🏆",
-    nickL:"昵称（排行榜上显示，2–16 个字）", emailL:"邮箱", passL:"密码", passL6:"密码（至少 6 位）",
+    nickL:"昵称", emailL:"邮箱", passL:"密码", passL6:"密码（至少 6 位）",
     signupBtn:"注册并登录", loginBtn:"登录", wait:"请稍等…", haveAcct:"已经有账号？", goLogin:"去登录",
     noAcct:"还没有账号？", goSignup:"注册一个", authNote:"我们只用邮箱来登录，不会发广告。你在本机已经玩出来的进度，登录后会自动合并到账号里。",
-    nickLen:"昵称要 2–16 个字", pickNick:"取一个昵称", ok:"确定",
+    nickLen:"昵称至少要 2 个字", pickNick:"取一个昵称", ok:"确定",
     worldRank:"🏆 世界排名", byXp:"按经验值", byMastered:"按掌握国旗数", loading:"正在加载排名…",
     loginToRank:"登录后你也能上榜，进度还能在不同设备同步。", loginSignup:"登录 / 注册",
     myRank:"你的排名 <b>第 {0} 名</b> · {1} {2}", lblXp:"经验值", lblMastered:"掌握国旗",
@@ -836,10 +840,10 @@ const UI = {
     autoSpeak:"🔊 Auto-read", on:"On", off:"Off", say:"Read aloud",
     offlineBuild:"This version isn't connected to the ranking server; you can only play locally.", signupT:"Sign up", loginT:"Log in",
     authIntro:"Log in to save your progress to your account, continue on any device, and join the world ranking 🏆",
-    nickL:"Nickname (shown on the ranking, 2–16 characters)", emailL:"Email", passL:"Password", passL6:"Password (at least 6 characters)",
+    nickL:"Nickname", emailL:"Email", passL:"Password", passL6:"Password (at least 6 characters)",
     signupBtn:"Sign up and log in", loginBtn:"Log in", wait:"Please wait…", haveAcct:"Already have an account?", goLogin:"Log in",
     noAcct:"No account yet?", goSignup:"Sign up", authNote:"Your email is only used to log in. Progress you've made on this device is merged into your account when you log in.",
-    nickLen:"Nickname must be 2–16 characters", pickNick:"Choose a nickname", ok:"OK",
+    nickLen:"Nickname must be at least 2 characters", pickNick:"Choose a nickname", ok:"OK",
     worldRank:"🏆 World ranking", byXp:"By XP", byMastered:"By flags mastered", loading:"Loading ranking…",
     loginToRank:"Log in to appear on the ranking and sync progress across devices.", loginSignup:"Log in / Sign up",
     myRank:"Your rank: <b>#{0}</b> · {1} {2}", lblXp:"XP", lblMastered:"Flags mastered",
@@ -1354,6 +1358,11 @@ function authPage(mode = "login", back = home, welcome = false){
   } else document.getElementById("back").onclick = back;
   document.getElementById("sw").onclick = e => { e.preventDefault(); authPage(reg ? "login" : "signup", back, welcome); };
   const err = document.getElementById("err"), go = document.getElementById("go");
+  const nickIn = document.getElementById("nick");
+  if (nickIn) {   // 昵称太短才提示
+    nickIn.addEventListener("blur", () => { const n = nickIn.value.trim().length; if (n > 0 && n < 2) err.textContent = t("nickLen"); });
+    nickIn.addEventListener("input", () => { if (nickIn.value.trim().length >= 2 && err.textContent === t("nickLen")) err.textContent = ""; });
+  }
   document.getElementById("af").onsubmit = async e => {
     e.preventDefault(); err.textContent = "";
     const email = document.getElementById("email").value.trim(), pass = document.getElementById("pass").value;
