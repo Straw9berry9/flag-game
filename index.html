@@ -95,6 +95,13 @@ button{font-family:inherit;cursor:pointer}
 .sn{font-size:12px;font-weight:700;margin-top:4px}
 .stars{color:#ffc800;font-size:12px}
 #app.wide{max-width:900px}
+.welcome{text-align:center;padding:18px 0 4px}
+.welcome h1{font-size:24px;margin:12px 0 4px}
+.welcome p{color:#777;margin:0 0 12px}
+.wflags{display:flex;justify-content:center;gap:6px}.wflags .flag.mini{width:34px}
+.perks{list-style:none;padding:0;margin:0 auto;display:inline-flex;flex-direction:column;gap:6px;text-align:left;font-weight:700;color:#555;font-size:15px}
+.seg.wlang{display:flex;width:max-content;margin:12px auto 0}
+.guest{display:block;margin:14px auto 0;border:0;background:none;color:#999;font-weight:700;font-size:14px;padding:6px}
 .say{border:0;background:#ddf4ff;border-radius:10px;padding:2px 7px;font-size:15px;line-height:1.4;vertical-align:middle;cursor:pointer}
 .say:active{transform:scale(.92)}
 .fbt .say{background:rgba(255,255,255,.6)}
@@ -802,7 +809,10 @@ const UI = {
     eConfirm:"请先去邮箱点确认链接，再回来登录", eRate:"操作太频繁了，请过一会儿再试", eNet:"连不上服务器，请检查网络后再试",
     eNick:"这个昵称已经有人用了，换一个吧", eOther:"出错了：",
     oceans:["太平洋","太平洋","大西洋","大西洋","印度洋","北冰洋"], conts:["欧洲","亚洲","非洲","北美洲","南美洲","大洋洲","南极洲"],
-    zoomIn:"放大", zoomOut:"缩小", home:"回到起点", quit:"退出"
+    zoomIn:"放大", zoomOut:"缩小", home:"回到起点", quit:"退出",
+    welcomeT:"欢迎来到国旗通 👋", welcomeSub:"一步步认识全世界 195 面国旗",
+    perks:["🏆 和全世界的玩家比排名","☁️ 进度存在账号里，换手机也不会丢","🔥 每天打卡，养成学习习惯"],
+    skipGuest:"先不注册，试玩一下 ›"
   },
   en: {
     login:"Log in", earth:"🌍 Globe", passport:"📘 Passport", rank:"🏆 World ranking", review:"🔁 Review", start:"Start",
@@ -839,7 +849,10 @@ const UI = {
     eConfirm:"Please confirm your email first, then log in", eRate:"Too many attempts; please try again later", eNet:"Can't reach the server; check your connection and try again",
     eNick:"That nickname is taken; try another", eOther:"Error: ",
     oceans:["Pacific Ocean","Pacific Ocean","Atlantic Ocean","Atlantic Ocean","Indian Ocean","Arctic Ocean"], conts:["Europe","Asia","Africa","North America","South America","Oceania","Antarctica"],
-    zoomIn:"Zoom in", zoomOut:"Zoom out", home:"Back to start", quit:"Quit"
+    zoomIn:"Zoom in", zoomOut:"Zoom out", home:"Back to start", quit:"Quit",
+    welcomeT:"Welcome to Flag Master 👋", welcomeSub:"Learn all 195 flags of the world, step by step",
+    perks:["🏆 Compete with players around the world","☁️ Progress saved to your account, even on a new phone","🔥 Daily streaks to build the habit"],
+    skipGuest:"Not now, just let me try it ›"
   }
 };
 const t = (k, ...a) => { let s = UI[SET.lang][k] ?? UI.zh[k]; if (typeof s === "string") a.forEach((v, i) => s = s.replace("{" + i + "}", v)); return s; };
@@ -1296,8 +1309,19 @@ const Online = (() => {
   return O;
 })();
 
+// 第一次打开（或还没登录、这次也没选"先试玩"）时，先显示欢迎注册页
+function needWelcome(){
+  if (!Online.enabled) return false;
+  let has = false, guest = false;
+  try {
+    has = Object.keys(localStorage).some(k => k.startsWith("sb-") && k.endsWith("-auth-token"));
+    guest = sessionStorage.getItem("guoqitong-guest") === "1";
+  } catch(e){}
+  return !has && !guest;
+}
+
 // ===== 页面：登录 / 注册 =====
-function authPage(mode = "login", back = home){
+function authPage(mode = "login", back = home, welcome = false){
   $app.classList.remove("wide", "fit");
   if (!Online.enabled){
     $app.innerHTML = `<div class="bar"><button class="x" id="back">✕</button><div class="ptitle">${t("login")}</div></div>
@@ -1305,8 +1329,15 @@ function authPage(mode = "login", back = home){
     document.getElementById("back").onclick = back; return;
   }
   const reg = mode === "signup";
-  $app.innerHTML = `<div class="bar"><button class="x" id="back">✕</button><div class="ptitle">${reg ? t("signupT") : t("loginT")}</div></div>
-    <p class="hint">${t("authIntro")}</p>
+  // welcome：第一次打开时的欢迎注册页（没有 ✕，底部有"先试玩"）
+  const head = welcome
+    ? `<div class="welcome"><div class="wflags">${["cn","fr","br","jp","za","us","in"].map(c => img(c,"mini")).join("")}</div>
+        <h1>${t("welcomeT")}</h1><p>${t("welcomeSub")}</p>
+        <ul class="perks">${t("perks").map(x => `<li>${x}</li>`).join("")}</ul></div>
+       <div class="seg sm wlang"><button data-lang="zh" class="${isEn()?"":"on"}">中文</button><button data-lang="en" class="${isEn()?"on":""}">English</button></div>`
+    : `<div class="bar"><button class="x" id="back">✕</button><div class="ptitle">${reg ? t("signupT") : t("loginT")}</div></div>
+    <p class="hint">${t("authIntro")}</p>`;
+  $app.innerHTML = head + `
     <form class="authf" id="af" autocomplete="on">
       ${reg ? `<label>${t("nickL")}<input id="nick" maxlength="16" required autocomplete="nickname"></label>` : ""}
       <label>${t("emailL")}<input id="email" type="email" required autocomplete="email" inputmode="email"></label>
@@ -1315,9 +1346,13 @@ function authPage(mode = "login", back = home){
       <button class="btn wide" id="go" type="submit">${reg ? t("signupBtn") : t("loginBtn")}</button>
     </form>
     <p class="switch">${reg ? `${t("haveAcct")} <a href="#" id="sw">${t("goLogin")}</a>` : `${t("noAcct")} <a href="#" id="sw">${t("goSignup")}</a>`}</p>
+    ${welcome ? `<button class="guest" id="guest">${t("skipGuest")}</button>` : ""}
     <p class="hint small">${t("authNote")}</p>`;
-  document.getElementById("back").onclick = back;
-  document.getElementById("sw").onclick = e => { e.preventDefault(); authPage(reg ? "login" : "signup", back); };
+  if (welcome) {
+    document.getElementById("guest").onclick = () => { try { sessionStorage.setItem("guoqitong-guest", "1"); } catch(e){} home(); };
+    $app.querySelectorAll("[data-lang]").forEach(b => b.onclick = () => { SET.lang = b.dataset.lang; saveSet(); document.documentElement.lang = isEn() ? "en" : "zh-CN"; authPage(mode, back, true); });
+  } else document.getElementById("back").onclick = back;
+  document.getElementById("sw").onclick = e => { e.preventDefault(); authPage(reg ? "login" : "signup", back, welcome); };
   const err = document.getElementById("err"), go = document.getElementById("go");
   document.getElementById("af").onsubmit = async e => {
     e.preventDefault(); err.textContent = "";
@@ -1328,7 +1363,7 @@ function authPage(mode = "login", back = home){
     try {
       if (reg) await Online.signUp(email, pass, nick); else await Online.signIn(email, pass);
       if (!Online.me) return nickPage();
-      rankPage();
+      welcome ? home() : rankPage();
     } catch(ex) {
       err.textContent = Online.zh(ex);
       go.disabled = false; go.textContent = reg ? t("signupBtn") : t("loginBtn");
@@ -1825,7 +1860,7 @@ document.addEventListener("keydown", e => {
   if (e.key === "Enter"){ const b = document.getElementById("cont") || document.getElementById("next"); if (b){ e.preventDefault(); b.click(); } }
 });
 
-home();
+if (needWelcome()) authPage("signup", home, true); else home();
 // 已登录：拉取云端进度后刷新首页
 Online.init().then(() => { if (document.getElementById("earthBtn")) home(); });
 
